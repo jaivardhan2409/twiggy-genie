@@ -41,7 +41,7 @@ export class ChatCompletions implements Llm {
     const deadline = AbortSignal.timeout(config.llm.timeoutMs);
     const stream = await this.open(JSON.stringify({
       model: config.llm.model, messages, tools, temperature: requiredTool ? 0 : 0.2, stream: true, stream_options: { include_usage: true },
-      ...(requiredTool && { tool_choice: 'required', max_tokens: 80 }),
+      ...(requiredTool && { tool_choice: 'required', max_tokens: config.llm.model.startsWith('openai/gpt-oss-') ? 1024 : 80 }),
     }), signal ? AbortSignal.any([signal, deadline]) : deadline);
     const out: Completion = { text: '', toolCalls: [], tokensIn: 0, tokensOut: 0 };
     const decoder = new TextDecoder();
