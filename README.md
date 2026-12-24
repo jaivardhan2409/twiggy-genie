@@ -1,5 +1,16 @@
 # Twiggy Genie
 
+**[Open the live demo](https://twiggy-genie-9121.onrender.com)** · [API health](https://twiggy-genie-9121.onrender.com/api/health) · [Model and catalogue settings](https://twiggy-genie-9121.onrender.com/api/meta) · [Get a test token](#get-a-test-token)
+
+Choose **Try a demo order** and ask “A mild dinner under ₹350”. Pick a numbered dish and review the cart before confirming. Use sample details for the public demo.
+
+| Live endpoint | How to use it |
+|---|---|
+| `https://twiggy-genie-9121.onrender.com/mcp` | Connect an MCP client over Streamable HTTP with a bearer token. |
+| `https://twiggy-genie-9121.onrender.com/api/eval/token` | Send a JSON profile via POST to create a test user. |
+
+Both endpoints require POST. Opening them in a browser tab sends a GET request. See the [MCP Inspector commands](#mcp-inspector) or [Cursor setup](#cursor).
+
 Food ordering across six Indian cities, through a web chat or an MCP client. This project uses the [Twiggy Genie v1 dataset](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip) with 120 restaurants, 3,000 dishes and 40 sample intents. All payments and deliveries are simulated.
 
 The TypeScript service hosts an Express commerce API, an authenticated Streamable HTTP MCP server and the React chat app. Genie is a client of the same MCP server. See [ARCHITECTURE.md](ARCHITECTURE.md) for data ownership, tool execution, confirmation logic and deployment limits.
@@ -56,7 +67,8 @@ Without a configured provider the service uses a deterministic offline planner f
 Every call to `POST /api/eval/token` creates an isolated user. The response is a JSON object with a single `token` field. The bearer token lasts 24 hours.
 
 ```bash
-BASE=http://localhost:8787
+BASE=https://twiggy-genie-9121.onrender.com
+# For local testing, use BASE=http://localhost:8787 instead.
 TOKEN=$(curl -fsS "$BASE/api/eval/token" \
   -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}' \
@@ -84,13 +96,13 @@ Local verification used MCP Inspector 2.20.0. It listed 11 tools and read 25 dis
 
 ### Cursor
 
-Put the following configuration in `~/.cursor/mcp.json` and replace YOUR_TOKEN. For a hosted instance, use its HTTPS origin.
+Put the following configuration in `~/.cursor/mcp.json` and replace YOUR_TOKEN. For local testing, change the URL to `http://localhost:8787/mcp` and use a locally issued token.
 
 ```json
 {
   "mcpServers": {
     "twiggy": {
-      "url": "http://localhost:8787/mcp",
+      "url": "https://twiggy-genie-9121.onrender.com/mcp",
       "headers": { "Authorization": "Bearer YOUR_TOKEN" }
     }
   }
@@ -175,6 +187,8 @@ The 40 rows contain 13 distinct requests across cities. Seventeen cases placed a
 A regression check exposed a failure beyond the sample set. The old confirmation parser treated “yes if it is below 150” and “okay never mind” as approvals because it matched only the opening words. The new parser matches the whole message and invalidates pending consent on a non-approval turn. Tests also cover a malicious planner, cart edits restored to the original contents, an expired ID, simultaneous submissions, and a friend changing the basket after preview.
 
 ## Deployment
+
+The [live app](https://twiggy-genie-9121.onrender.com) runs on Render with Neon PostgreSQL. Groq hosts `openai/gpt-oss-20b` in hybrid mode for dish selection. The application enforces diet, allergy, budget and checkout rules.
 
 The default local service binds to 127.0.0.1. The supplied Docker image sets HOST=0.0.0.0 inside the container. Compose publishes its port only on loopback. For a managed service without Docker, set HOST=0.0.0.0 when you are ready to expose it.
 
