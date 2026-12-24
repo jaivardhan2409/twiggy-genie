@@ -1,0 +1,32 @@
+services:
+  twiggy:
+    build: .
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      NODE_ENV: development
+      TRUST_PROXY: 0
+      DATABASE_URL: postgres://twiggy:local-only@db:5432/twiggy
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODE: ${LLM_MODE:-agent}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      EVAL_TOKENS: ${EVAL_TOKENS:-on}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: twiggy
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: twiggy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twiggy -d twiggy"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+volumes:
+  postgres_data:
