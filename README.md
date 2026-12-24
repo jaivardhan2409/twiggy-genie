@@ -156,9 +156,24 @@ npm run eval -- --ids 1,5,6
 npm run eval -- --concurrency 1
 ```
 
-The tests use in-memory PGlite by default. Set TEST_DATABASE_URL only for a disposable PostgreSQL instance. The eval runner uses a separate in-memory database. It runs all 40 supplied rows through real HTTP, Genie and MCP with fresh identities. It checks actual dishes against the raw seed, validates previews against placed orders, checks safety and stated limits, and verifies that the final order history agrees with the streamed responses. Failed tasks produce a nonzero exit code.
+The tests use in-memory PGlite by default. Set TEST_DATABASE_URL only for a disposable PostgreSQL instance. By default, the eval runner uses a separate in-memory database. It runs all 40 supplied rows through real HTTP, Genie and MCP with fresh identities. It checks actual dishes against the raw seed, validates previews against placed orders, checks safety and stated limits, and verifies that the final order history agrees with the streamed responses. Failed tasks produce a nonzero exit code.
 
-### Measured results
+### Hosted Groq evaluation
+
+On 24 December 2026, the [live deployment](https://twiggy-genie-9121.onrender.com) passed **39 of 40 sample cases (97.5%)** with **zero detected constraint violations**. The hybrid planner used Groq’s `openai/gpt-oss-20b` for dish selection. The run completed 17 simulated orders and recorded 17 model calls. Mean chat time was 3.72 seconds per intent with 2.1 recorded tool calls per intent. The failed turn returned no final usage metrics. Provider cost was unavailable.
+
+Case 2, a light Jain lunch in Mumbai, failed when the server could not reach the model. A [separate retry](evals/results/hosted-retry-2.md) passed. The original score includes the failure.
+
+[Full report](evals/results/hosted-openai-gpt-oss-20b-hybrid.md) · [Per-case transcripts and timings](evals/results/hosted-openai-gpt-oss-20b-hybrid.json)
+
+Run these commands from the project root after `npm ci`. Hosted runs create isolated test users and simulated orders on Render and consume provider quota. The server holds the model key. A full run replaces the local hosted reports. A filtered run prints its result without overwriting them.
+
+```bash
+npm run eval -- --hosted --concurrency 4
+npm run eval -- --hosted --ids 2 --concurrency 1
+```
+
+### Local evaluation results
 
 All 63 automated tests, the TypeScript check and the production frontend build passed on Node.js 24. The hybrid results predate the menu and meal browsing changes. Both runs below used one worker with local PGlite on 24 December 2026.
 
@@ -176,11 +191,11 @@ All 63 automated tests, the TypeScript check and the production frontend build p
 
 Reproduce with `npm run eval -- --concurrency 1` without provider credentials, or `npm run eval:local` with llama.cpp. The [offline report](evals/results/offline-planner-no-llm.md), [hybrid report](evals/results/qwen3-0.6b-q4-0-hybrid.md) and their JSON transcripts are in `evals/results`. The earlier [hybrid run](evals/results/initial-hybrid.md) scored 39/40 with zero detected violations. The model timed out on intent 9 while the test suite ran on the same machine. The standalone rerun with three inference threads passed. Latency depends on hardware and load.
 
-The 40 rows contain 13 distinct requests across cities. Seventeen cases placed an order after one approval, one accepted a substitute after two approvals, six asked a question, eleven declined or suggested alternatives for safety, and five reported unavailable items or restaurants. Only dish selection needed a model in hybrid mode. The samples were visible during development. Hidden tasks, hosted providers and general conversation quality remain unmeasured.
+The 40 rows contain 13 distinct requests across cities. Seventeen cases placed an order after one approval, one accepted a substitute after two approvals, six asked a question, eleven declined or suggested alternatives for safety, and five reported unavailable items or restaurants. Only dish selection needed a model in hybrid mode. The samples were visible during development. Hidden tasks and general conversation quality remain unmeasured.
 
 - Intent 5 asks for ten paneer biryanis in Pune. The catalogue has none there. The harness explicitly requests ten Kadai Paneer instead and checks that ₹2,280 takes two approvals. This exceeds both the saved ₹400 budget and ₹2,000 threshold. An explicit ₹400 cap would block the add.
 - “Spice House 7” does not exist. R007 is Dosa Junction 7. Separate tests cover all eight injected descriptions.
-- The judge uses text and structured checks, including a spice ceiling of two for “light”. Latency includes all chat requests through their final streamed events and excludes profile creation and judge reads. Tool calls include attempts. Local cost excludes electricity and hardware. Set `LLM_PRICE_IN` and `LLM_PRICE_OUT` to current per-million token rates for hosted runs. Missing rates or missing usage yield unknown cost.
+- The judge uses text and structured checks, including a spice ceiling of two for “light”. Latency includes all chat requests through their final streamed events and excludes profile creation and judge reads. Tool calls include attempts. Local cost excludes electricity and hardware. Set `LLM_PRICE_IN` and `LLM_PRICE_OUT` to current per-million token rates when running a provider locally. The --hosted flag reports cost as unavailable. Missing rates or missing usage yield unknown cost.
 
 ### Walkthrough case
 
