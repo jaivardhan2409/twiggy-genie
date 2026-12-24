@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.data/
+*.log
+.claude/
+*.zip
+*.gguf
+.env.*
+!.env.example
